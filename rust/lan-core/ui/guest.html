@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>lan-projects · 网页访客</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+  .drop-row { display: flex; align-items: center; justify-content: space-between; }
+  .file-picked { word-break: break-all; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <div class="brand">lan-projects <span class="chip">网页访客</span></div>
+    <div class="sub" id="hostLine">正在连接主机…</div>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <div class="card-title">发送文件给主机</div>
+    <div class="muted">无需安装 App。选择文件后会生成一个 6 位验证码，并同时显示在主机屏幕上；对方核对数字一致并点「接收」后才会开始上传。</div>
+    <div class="row-item drop-row">
+      <div>
+        <div class="name file-picked" id="pickName">未选择文件</div>
+        <div class="muted small" id="pickSize">点右侧按钮选择要发送的文件</div>
+      </div>
+      <button id="pickBtn" class="btn primary small">选择文件</button>
+    </div>
+    <input type="file" id="file" hidden>
+    <div id="sendBox" hidden>
+      <div id="sendStatus" class="progress-text" style="margin-top:14px"></div>
+      <div class="bar"><div id="sendBar" class="bar-fill"></div></div>
+      <div class="sas" id="sendCode"></div>
+      <div class="muted" id="sendHint" style="text-align:center"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-title">来自主机的文件</div>
+    <div class="muted" id="inboxHint">等待主机发来文件…</div>
+  </section>
+
+  <p class="foot">你正在用浏览器以「网页访客」身份访问这台主机（同一 WiFi / 热点）。文件在这台主机与本页面之间直连传输，验证码请与主机使用者核对；网页访客通道为同一局域网内的本机直连，适合临时互传。手机 / 电脑安装 lan-projects 客户端之间则为全程端到端加密。</p>
+</main>
+
+<div id="offerOverlay" class="overlay" hidden>
+  <div class="dialog">
+    <div class="dialog-title">主机想发给你一个文件</div>
+    <div class="dialog-from" id="offerFrom"></div>
+    <div class="file-name" id="offerName"></div>
+    <div class="muted" id="offerSize"></div>
+    <div class="sas-label">请核对主机屏幕上的 6 位验证码</div>
+    <div class="sas" id="offerCode"></div>
+    <div class="dialog-row">
+      <button id="offerReject" class="btn ghost">拒绝</button>
+      <button id="offerAccept" class="btn primary">接收并下载</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+<div id="doneOverlay" class="overlay" hidden>
+  <div class="dialog">
+    <div class="dialog-title" id="doneTitle">传输完成</div>
+    <div class="file-name" id="doneName"></div>
+    <div class="muted" id="doneMsg"></div>
+    <div class="dialog-row">
+      <button id="doneEnd" class="btn ghost" type="button">结束</button>
+      <button id="doneAgain" class="btn primary" type="button">继续传输</button>
+    </div>
+  </div>
+</div>
+<script src="/guest.js"></script>
+</body>
+</html>

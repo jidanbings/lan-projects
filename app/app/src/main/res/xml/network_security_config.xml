@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cleartext HTTP is used for the app's own loopback daemon (127.0.0.1:37100)
+     AND for the LAN fast-transfer signaling between two phones
+     (http://<peer-LAN-IP>:37100/api/guest/fast/command). File data itself is
+     always transferred over the encrypted LPF1 TCP protocol, never over HTTP. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">127.0.0.1</domain>
+        <domain includeSubdomains="false">localhost</domain>
+    </domain-config>
+</network-security-config>

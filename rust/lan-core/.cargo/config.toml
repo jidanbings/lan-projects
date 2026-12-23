@@ -1,0 +1,5 @@
+# Android arm64: let RustCrypto use the ARMv8 Crypto Extensions for AES-GCM
+# (AESE/AESMC) and GHASH (PMULL). The crates still detect the CPU features at
+# runtime through AT_HWCAP and fall back to their software backends when needed.
+[target.aarch64-linux-android]
+rustflags = ["--cfg", "aes_armv8", "--cfg", "polyval_armv8"]

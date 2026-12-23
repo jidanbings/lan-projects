@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e7eeff">
+<title>lan-projects · Rust 内核</title>
+<link rel="stylesheet" href="/style.css">
+<script>
+try {
+  var savedGlass = localStorage.getItem('lanp_glass');
+  if (savedGlass === 'off' || savedGlass === 'soft' || savedGlass === 'standard' || savedGlass === 'strong') {
+    document.documentElement.setAttribute('data-glass', savedGlass);
+  }
+} catch (e) {}
+</script>
+</head>
+<body class="host-body">
+<div class="app-shell">
+  <header class="appbar">
+    <div class="brand-wrap">
+      <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h14m0 0-3.5-3.5M18 8l-3.5 3.5"/><path d="M20 16H6m0 0 3.5-3.5M6 16l3.5 3.5"/></svg></div>
+      <div class="brand-text">
+        <div class="brand" id="deviceName">正在读取设备…</div>
+        <div class="sub" id="deviceLine">局域网直连</div>
+      </div>
+    </div>
+    <span class="online-pill"><span class="online-dot"></span>在线</span>
+  </header>
+
+  <main class="tab-content">
+    <!-- ============ 设备 ============ -->
+    <section class="tab-panel" id="tab-devices">
+      <div class="channel-list">
+        <button id="fastEntryBtn" class="channel-card channel-fast" type="button">
+          <span class="channel-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12z"/></svg></span>
+          <span class="channel-main">
+            <span class="channel-title">快速传输</span>
+            <span class="channel-sub">手机热点直连 · 仅限 App</span>
+          </span>
+          <span class="channel-chev">›</span>
+        </button>
+        <button id="nearbyEntryBtn" class="channel-card channel-nearby" type="button">
+          <span class="channel-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4.5" width="13" height="9.5" rx="1.8"/><path d="M6 20h6M9 14v6"/><rect x="16.5" y="8" width="5" height="11" rx="1.4"/></svg></span>
+          <span class="channel-main">
+            <span class="channel-title">附近的设备</span>
+            <span class="channel-sub" id="nearbyEntrySub">同一 WiFi / 热点 · App 之间互传</span>
+          </span>
+          <span class="channel-chev">›</span>
+        </button>
+        <button id="guestsEntryBtn" class="channel-card channel-guest" type="button">
+          <span class="channel-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.5 3.8 5.6 3.8 9s-1.2 6.5-3.8 9c-2.6-2.5-3.8-5.6-3.8-9S9.4 5.5 12 3z"/></svg></span>
+          <span class="channel-main">
+            <span class="channel-title">网页访客</span>
+            <span class="channel-sub" id="guestsEntrySub">浏览器打开网页即可互传 · 无需安装</span>
+          </span>
+          <span class="channel-chev">›</span>
+        </button>
+      </div>
+      <div class="channel-note">
+        <div class="info-title">通道隔离</div>
+        <div class="muted small">三个页面各自独立，同一时间只允许当前页面的通道收发文件；其他通道的请求会被自动拒绝，避免数据串流。</div>
+      </div>
+    </section>
+
+    <!-- ============ 传输 ============ -->
+    <section class="tab-panel" id="tab-transfer" hidden>
+      <div class="card transfer-card" id="transferCard" hidden>
+        <div class="transfer-head">
+          <div class="transfer-icon" id="transferIcon" aria-hidden="true"></div>
+          <div class="transfer-head-main">
+            <div class="transfer-kicker" id="transferKicker">正在传输</div>
+            <div class="transfer-name" id="transferName"></div>
+            <div class="transfer-sub" id="transferSub"></div>
+          </div>
+        </div>
+        <div class="transfer-progress" id="transferProgress">
+          <div class="bar"><div id="progressBar" class="bar-fill"></div></div>
+          <div class="transfer-progress-row">
+            <span class="transfer-percent" id="transferPercent">0%</span>
+            <span class="transfer-bytes" id="transferBytes"></span>
+          </div>
+        </div>
+        <div class="transfer-code" id="transferSasWrap" hidden>
+          <div class="transfer-code-label" id="transferCodeLabel">请让对方核对屏幕上的 6 位验证码</div>
+          <div class="sas" id="sas"></div>
+        </div>
+        <div class="transfer-result" id="transferResult" hidden>
+          <span class="transfer-result-mark" aria-hidden="true">✓</span>
+          <span class="transfer-result-text" id="transferResultText"></span>
+        </div>
+        <div id="transferMsg" class="transfer-msg"></div>
+        <button id="cancelBtn" class="btn ghost block-btn" type="button" hidden>取消传输</button>
+        <button id="fastLinkSendBtn" class="btn primary block-btn" type="button" hidden>选择文件快速发送</button>
+        <button id="fastEndBtn" class="btn ghost block-btn" type="button" hidden>断开热点互联</button>
+      </div>
+      <div id="transferIdle" class="empty-state">
+        <div class="empty-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h15m0 0-4-4m4 4-4 4"/><path d="M20 16H5m0 0 4-4m-4 4 4 4"/></svg></div>
+        <div>暂无进行中的传输</div>
+        <div class="muted">到「设备」页选择对应通道后发送文件即可开始</div>
+      </div>
+
+    </section>
+
+    <!-- ============ 历史 ============ -->
+    <section class="tab-panel" id="tab-history" hidden>
+      <div class="records-head">
+        <div class="records-title">传输记录</div>
+        <button id="historyClear" class="pill-btn danger" type="button">清空</button>
+      </div>
+      <div class="seg-tabs" id="historySeg">
+        <button class="seg-btn" data-dir="sent" type="button">发送</button>
+        <button class="seg-btn active" data-dir="received" type="button">接收</button>
+      </div>
+      <div id="historyList" class="record-list"></div>
+    </section>
+
+    <!-- ============ 设置 ============ -->
+    <section class="tab-panel" id="tab-settings" hidden>
+      <div class="group-label">外观</div>
+      <div class="menu-card glass-settings-card">
+        <div class="menu-row glass-setting-head">
+          <span class="menu-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 7.8v8.4L12 21l7.5-4.8V7.8z"/><path d="m4.5 7.8 7.5 4.8 7.5-4.8M12 12.6V21"/></svg></span>
+          <span class="menu-main"><span class="menu-title">玻璃质感</span><span class="menu-sub" id="glassSub">标准 · 半透明磨砂</span></span>
+        </div>
+        <div class="glass-levels" id="glassLevels" role="group" aria-label="玻璃质感程度">
+          <button class="glass-level-btn" data-level="off" type="button">关闭</button>
+          <button class="glass-level-btn" data-level="soft" type="button">清透</button>
+          <button class="glass-level-btn active" data-level="standard" type="button">标准</button>
+          <button class="glass-level-btn" data-level="strong" type="button">浓郁</button>
+        </div>
+      </div>
+
+      <div class="group-label">自动化与网络</div>
+      <div class="menu-card">
+        <button class="menu-row" id="rowSaveLocation" type="button">
+          <span class="menu-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h5l2 2.5h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>
+          <span class="menu-main"><span class="menu-title">文件保存位置</span><span class="menu-sub" id="saveLocationSub">下载 / lan-projects</span></span>
+          <span class="menu-chev">›</span>
+        </button>
+      </div>
+
+      <div class="group-label" style="margin-top:22px">数据与工具</div>
+      <div class="menu-card">
+        <button class="menu-row" id="rowUpdate" type="button">
+          <span class="menu-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4"/></svg></span>
+          <span class="menu-main"><span class="menu-title">软件更新</span><span class="menu-sub" id="updateSub">当前版本 · 点击检查更新</span></span>
+          <span class="menu-chev">›</span>
+        </button>
+        <button class="menu-row" id="rowAbout" type="button">
+          <span class="menu-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.6"/></svg></span>
+          <span class="menu-main"><span class="menu-title">关于</span><span class="menu-sub" id="aboutSub">版本 · 本机数据说明</span></span>
+          <span class="menu-chev">›</span>
+        </button>
+      </div>
+    </section>
+
+    <p class="foot">文件数据由本机 Rust 引擎直连加密 TCP 传输，网页只是本机引擎的界面。</p>
+  </main>
+
+  <nav class="tabbar">
+    <button class="tab-btn active" data-tab="devices" type="button"><svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4.5" width="13" height="9.5" rx="1.8"/><path d="M6 20h6M9 14v6"/><rect x="16.5" y="8" width="5" height="11" rx="1.4"/></svg><span>设备</span></button>
+    <button class="tab-btn" data-tab="transfer" type="button"><svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h15m0 0-4-4m4 4-4 4"/><path d="M20 16H5m0 0 4-4m-4 4 4 4"/></svg><span>传输</span></button>
+    <button class="tab-btn" data-tab="history" type="button"><svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 1.8"/></svg><span>历史</span></button>
+    <button class="tab-btn" data-tab="settings" type="button"><svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M4 12h3M11 12h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/><circle cx="9" cy="12" r="2"/></svg><span>设置</span></button>
+  </nav>
+</div>
+
+<!-- receive offer dialog -->
+<div id="offerOverlay" class="overlay" hidden>
+  <div class="dialog offer-dialog">
+    <div class="offer-top">
+      <div class="offer-badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5"/><path d="M4 16.5v2.2c0 .7.6 1.3 1.3 1.3h13.4c.7 0 1.3-.6 1.3-1.3v-2.2"/></svg></div>
+      <div class="offer-heading">
+        <div class="dialog-title">收到文件</div>
+        <div class="dialog-from" id="offerFrom"></div>
+      </div>
+    </div>
+    <div class="offer-file">
+      <div class="offer-file-icon ft-file" id="offerFileIcon"></div>
+      <div class="offer-file-main">
+        <div class="file-name" id="offerName"></div>
+        <div class="offer-size" id="offerSize"></div>
+      </div>
+    </div>
+    <div class="offer-verify">
+      <div class="sas-label">核对验证码 · 必须与发送方屏幕一致</div>
+      <div class="sas" id="offerSas"></div>
+    </div>
+    <div class="dialog-row offer-actions">
+      <button id="rejectBtn" class="btn ghost" type="button">拒绝</button>
+      <button id="acceptBtn" class="btn primary" type="button">接收</button>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="fileInput" hidden>
+<!-- in-app file preview (photos / videos / audio / text) -->
+<div id="previewOverlay" class="overlay" hidden>
+  <div class="dialog preview-dialog">
+    <div class="preview-head">
+      <div class="preview-title" id="previewTitle">文件预览</div>
+      <button id="previewClose" class="btn ghost small" type="button">关闭</button>
+    </div>
+    <div id="previewBody" class="preview-body"></div>
+    <div id="previewActions" class="dialog-row"></div>
+  </div>
+</div>
+<!-- save location sheet -->
+<div id="saveSheetOverlay" class="overlay" hidden>
+  <div class="dialog sheet-dialog">
+    <div class="sheet-title">文件保存位置</div>
+    <div class="sheet-current" id="saveSheetCurrent">下载 / lan-projects</div>
+    <div class="muted small" style="text-align:left">收到的文件默认保存到公共「下载 / lan-projects」。你也可以改为其他文件夹；App 内会保留一份用于快速预览。</div>
+    <button id="saveChooseBtn" class="btn primary block-btn" type="button">选择文件夹</button>
+    <button id="saveResetBtn" class="btn ghost block-btn" type="button">恢复默认（下载 / lan-projects）</button>
+    <button id="saveSheetClose" class="btn ghost block-btn" type="button">关闭</button>
+  </div>
+</div>
+    <!-- 软件更新 子页面 -->
+    <div id="subpageFast" class="subpage" hidden>
+      <div class="subpage-bar">
+        <button id="fastBack" class="back-btn" type="button">‹</button>
+        <div class="subpage-title">快速传输</div>
+        <span class="subpage-spacer"></span>
+      </div>
+      <div class="subpage-body">
+        <div class="card sheet-card">
+          <div class="info-title">仅限 App · 手机热点直连</div>
+          <div class="muted small">同一 WiFi 下自动比较两台手机（系统版本 / 内存 / 电量），性能更好的那台开启热点，另一台连接后核对验证码，随后高速直传。超过 500MB 的文件在 App 中发送时默认进入此模式；也可以在这里手动选择设备发起。进入本页后只允许快速传输，附近的 App 设备和网页访客请求会被自动拒绝。</div>
+        </div>
+        <div class="section-head">
+          <div class="section-title">选择接收方 <span class="count" id="fastPeerCount">0</span></div>
+          <button id="fastScanBtn" class="pill-btn" type="button">⟳ 刷新</button>
+        </div>
+        <div id="fastPeers" class="list"><div class="muted">正在搜索…</div></div>
+        <div class="card" style="margin-top:14px">
+          <div class="info-title">使用说明</div>
+          <div class="muted small">1. 两台手机都安装 App，并连接同一 WiFi / 热点。<br>2. 点设备右侧「热点互联」，App 自动决定谁开热点，连接成功后会提示选择文件。<br>3. 另一台手机按屏幕显示的热点名称 / 密码连接（或点系统弹窗），连接后打开 App 会自动继续。<br>4. 需要普通局域网传输或网页访客，请返回「设备」首页进入对应页面。</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 附近的设备 子页面 -->
+    <div id="subpageNearby" class="subpage" hidden>
+      <div class="subpage-bar">
+        <button id="nearbyBack" class="back-btn" type="button">‹</button>
+        <div class="subpage-title">附近的设备</div>
+        <span class="subpage-spacer"></span>
+      </div>
+      <div class="subpage-body">
+        <div class="card sheet-card">
+          <div class="info-title">仅限 App · 局域网直连</div>
+          <div class="muted small">这里只显示同一 WiFi / 热点下安装了 lan-projects 的设备，使用加密直传。当前页面只开放附近的设备通道，网页访客和快速传输的请求会被自动拒绝。</div>
+        </div>
+        <div class="section-head">
+          <div class="section-title">附近的设备 <span class="count" id="peerCount">0</span></div>
+          <button id="scanBtn" class="pill-btn" type="button">⟳ 重新扫描</button>
+        </div>
+        <div class="muted" id="peersHint">正在搜索…</div>
+        <div id="peers" class="list"></div>
+      </div>
+    </div>
+
+    <!-- 网页访客 子页面 -->
+    <div id="subpageGuests" class="subpage" hidden>
+      <div class="subpage-bar">
+        <button id="guestsBack" class="back-btn" type="button">‹</button>
+        <div class="subpage-title">网页访客</div>
+        <span class="subpage-spacer"></span>
+      </div>
+      <div class="subpage-body">
+        <div class="card sheet-card">
+          <div class="info-title">无需安装 App · 浏览器直连</div>
+          <div class="muted small">让对方用同一 WiFi / 热点下的浏览器打开下面地址，即可作为「网页访客」与这台设备互传文件。当前页面只开放网页访客通道，附近的 App 设备和快速传输请求会被自动拒绝。</div>
+        </div>
+        <div class="section-head">
+          <div class="section-title">访问地址</div>
+        </div>
+        <div id="lanUrls" class="url-list"></div>
+        <div class="section-head" style="margin-top:18px">
+          <div class="section-title">在线访客</div>
+        </div>
+        <div class="muted" id="guestsHint" style="margin-top:10px">等待网页访客打开页面…</div>
+        <div id="guests" class="list"></div>
+      </div>
+    </div>
+
+    <!-- 软件更新 子页面 -->
+<div id="subpageUpdate" class="subpage" hidden>
+  <div class="subpage-bar">
+    <button id="updateBack" class="back-btn" type="button">‹</button>
+    <div class="subpage-title">软件更新</div>
+    <span class="subpage-spacer"></span>
+  </div>
+  <div class="subpage-body">
+    <div class="about-card sheet-card">
+      <div class="logo big-logo"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h14m0 0-3.5-3.5M18 8l-3.5 3.5"/><path d="M20 16H6m0 0 3.5-3.5M6 16l3.5 3.5"/></svg></div>
+      <div>
+        <div class="about-name">lan-projects</div>
+        <div class="muted small">手机 / 电脑 / 网页三端共享</div>
+      </div>
+    </div>
+    <div class="muted small" id="updateCurrent" style="margin-top:10px">当前版本：…</div>
+    <button id="checkUpdateBtn" class="btn primary block-btn" type="button">检查更新</button>
+    <div id="updateStatus" class="muted small" style="margin-top:8px"></div>
+  </div>
+</div>
+
+<!-- 关于 子页面 -->
+<div id="subpageAbout" class="subpage" hidden>
+  <div class="subpage-bar">
+    <button id="aboutBack" class="back-btn" type="button">‹</button>
+    <div class="subpage-title">关于</div>
+    <span class="subpage-spacer"></span>
+  </div>
+  <div class="subpage-body">
+    <div class="about-card sheet-card">
+      <div class="logo big-logo"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h14m0 0-3.5-3.5M18 8l-3.5 3.5"/><path d="M20 16H6m0 0 3.5-3.5M6 16l3.5 3.5"/></svg></div>
+      <div>
+        <div class="about-name">lan-projects <span id="aboutVersion">Rust 内核</span></div>
+        <div class="muted small">手机 / 电脑 / 网页三端共享 · 局域网直连加密传输</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="info-title">局域网直连传输</div>
+      <div class="muted small">UDP 45682 自动发现 · TCP 47900 加密直传（X25519 + AES-256-GCM）。无账号、无云端、无追踪。</div>
+    </div>
+    <div class="card">
+      <div class="info-title">本机数据说明</div>
+      <div class="muted small">收到文件默认保存到公共「下载 / lan-projects」，App 内保留私有副本用于预览与「用其他应用打开」；历史最多保留 100 条记录。</div>
+    </div>
+    <a id="githubLink" class="card github-card" href="https://github.com/jidanbings/lan-projects" target="_blank" rel="noopener" aria-label="打开 GitHub 项目主页">
+      <span class="github-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .3C5.4.3.1 5.7.1 12.3c0 5.3 3.4 9.8 8.2 11.4.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.5-1.4-1.3-1.8-1.3-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2 1-.3 2-.4 3-.4s2 .1 3 .4c2.3-1.5 3.3-1.2 3.3-1.2.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6 4.8-1.6 8.2-6.1 8.2-11.4C23.9 5.7 18.6.3 12 .3z"/></svg></span>
+      <span class="github-main"><span class="github-title">GitHub</span><span class="muted small">点击访问项目主页</span></span>
+      <span class="menu-chev">›</span>
+    </a>
+  </div>
+</div>
+
+<!-- 软件更新弹窗 -->
+<div id="updateOverlay" class="overlay" hidden>
+  <div class="dialog update-dialog">
+    <div class="update-dialog-head">
+      <div class="dialog-title" id="updateDialogTitle">发现新版本</div>
+      <button id="updateDialogClose" class="update-close" type="button" aria-label="关闭">×</button>
+    </div>
+    <div class="update-dialog-meta" id="updateDialogMeta"></div>
+    <div class="update-notes-title">更新内容</div>
+    <div class="update-notes" id="updateDialogNotes"></div>
+    <div id="updateProgressWrap" class="update-progress" hidden>
+      <div class="bar"><div id="updateProgressBar" class="bar-fill"></div></div>
+      <div class="update-progress-text" id="updateProgressText"></div>
+    </div>
+    <div class="update-dialog-foot">
+      <a id="updatePageLink" class="update-release-link" target="_blank" rel="noopener">在 GitHub 查看 Release</a>
+    </div>
+    <div class="dialog-row">
+      <button id="updateDialogCancelBtn" class="btn ghost" type="button">稍后</button>
+      <button id="updateDialogDownloadBtn" class="btn primary" type="button">下载并安装</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+<script src="/app.js"></script>
+</body>
+</html>

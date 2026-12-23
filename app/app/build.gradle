@@ -1,0 +1,71 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Release signing config comes from the git-ignored keystore.properties.
+def keystorePropsFile = rootProject.file('keystore.properties')
+def keystoreProps = new Properties()
+if (keystorePropsFile.exists()) {
+    keystorePropsFile.withInputStream { keystoreProps.load(it) }
+}
+
+// Single source of truth for the release version: <repo>/VERSION (major.minor.patch).
+// versionName comes from that file and versionCode is derived automatically.
+def versionFile = new File(rootProject.projectDir.parentFile, 'VERSION')
+if (!versionFile.exists()) {
+    throw new GradleException("VERSION file not found: ${versionFile}")
+}
+def appVersionName = versionFile.text.trim().replaceFirst(/^[vV]/, '')
+def appVersionParts = appVersionName.tokenize('.').collect { it as int }
+if (appVersionParts.size() != 3) {
+    throw new GradleException("VERSION must be MAJOR.MINOR.PATCH, got: ${appVersionName}")
+}
+def appVersionCode = appVersionParts[0] * 10000 + appVersionParts[1] * 100 + appVersionParts[2]
+
+android {
+    namespace 'io.lanprojects.phone'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId "io.lanprojects.phone"
+        minSdk 28
+        targetSdk 35
+        versionCode appVersionCode
+        versionName appVersionName
+    }
+
+    signingConfigs {
+        release {
+            if (keystorePropsFile.exists()) {
+                storeFile file(keystoreProps['storeFile'])
+                storePassword keystoreProps['storePassword']
+                keyAlias keystoreProps['keyAlias']
+                keyPassword keystoreProps['keyPassword']
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (keystorePropsFile.exists()) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    packaging {
+        jniLibs {
+            // Compress the Rust .so inside the APK: it is extracted at install
+            // time and keeps the download tiny (~1MB total APK).
+            useLegacyPackaging true
+        }
+    }
+}
+
+// No dependencies at all: framework WebView + native Rust core (liblan_core.so).

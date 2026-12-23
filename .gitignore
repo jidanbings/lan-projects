@@ -1,0 +1,26 @@
+node_modules/
+package-lock.json
+*.log
+.env
+.DS_Store
+Thumbs.db
+
+# Build artifacts: APKs and release packages are distributed via GitHub
+# Releases, not committed to the repo.
+*.apk
+*.zip
+*.exe
+
+# Signing keys and passwords never belong in the repository.
+keystore.properties
+*.jks
+*.keystore
+*.p12
+
+# Backup files never belong in the repo. SDK package.xml originals are
+# kept at <parent>/\sdk-package-xml-backups-<date>\ (outside the repo).
+*.bak
+
+# Rust build intermediates. The compiled Android library
+# jniLibs/arm64-v8a/liblan_core.so IS tracked (needed to build the APK).
+rust/lan-core/target/

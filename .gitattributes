@@ -1,0 +1,15 @@
+# Line endings: store LF in the repository and check out LF everywhere,
+# regardless of the machine's core.autocrlf setting. This avoids the
+# "LF will be replaced by CRLF" warnings on Windows.
+* text=auto eol=lf
+
+# Windows shell / PowerShell scripts stay CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Binaries are never converted.
+*.so binary
+*.png binary
+*.apk binary
+*.zip binary
